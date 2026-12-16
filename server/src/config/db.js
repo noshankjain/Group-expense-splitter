@@ -6,4 +6,12 @@ export const connectDB = async (uri) => {
   }
   await mongoose.connect(uri);
   console.log(`MongoDB connected: ${mongoose.connection.host}`);
+
+  mongoose.connection.on("error", (err) => {
+    console.error("MongoDB connection error:", err.message);
+  });
+
+  mongoose.connection.on("disconnected", () => {
+    console.error("MongoDB disconnected");
+  });
 };

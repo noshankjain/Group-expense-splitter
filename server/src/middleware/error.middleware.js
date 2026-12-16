@@ -28,6 +28,10 @@ export const errorHandler = (err, req, res, next) => {
     details = Object.values(err.errors).map((e) => e.message);
   }
 
+  if (statusCode >= 500) {
+    console.error("Unhandled 5xx error:", err);
+  }
+
   res.status(statusCode).json({
     success: false,
     error: { message, ...(details ? { details } : {}) },
