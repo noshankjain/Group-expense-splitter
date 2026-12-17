@@ -94,3 +94,55 @@ test("simplifyDebts collapses cyclic debts and respects settlements", () => {
   ]);
   assert.deepEqual(simplifyDebts(afterSettlement), []);
 });
+test("EXACT split allows a participant with 0 paise", () => {
+  const splits = computeSplits({
+    totalAmountPaise: 5000,
+    splitType: "EXACT",
+    splitsInput: [
+      { userId: "u1", amountPaise: 5000 },
+      { userId: "u2", amountPaise: 0 },
+    ],
+    groupMemberIds: ["u1", "u2"],
+  });
+
+  assert.deepEqual(
+    splits.map((s) => [s.userId, s.amountPaise]),
+    [
+      ["u1", 5000],
+      ["u2", 0],
+    ]
+  );
+});
+
+test("EXACT split throws on duplicate participant", () => {
+  assert.throws(
+    () =>
+      computeSplits({
+        totalAmountPaise: 1000,
+        splitType: "EXACT",
+        splitsInput: [
+          { userId: "u1", amountPaise: 600 },
+          { userId: "u1", amountPaise: 400 },
+        ],
+        groupMemberIds: ["u1", "u2"],
+      }),
+    /Duplicate participant/
+  );
+});
+
+test("simplifyDebts settles 4-person debt in at most N-1 transfers with every balance reaching zero", () => {
+  const netBalances = { A: 4500, B: -3000, C: -500, D: -1000 };
+  const transfers = simplifyDebts(netBalances);
+
+  assert.ok(transfers.length <= 3, `Expected at most 3 transfers, got ${transfers.length}`);
+
+  const remaining = { ...netBalances };
+  for (const t of transfers) {
+    remaining[t.from] += t.amountPaise;
+    remaining[t.to] -= t.amountPaise;
+  }
+
+  for (const [userId, balance] of Object.entries(remaining)) {
+    assert.equal(balance, 0, `Expected ${userId} to be settled to 0, got ${balance}`);
+  }
+});
