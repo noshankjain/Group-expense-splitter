@@ -29,6 +29,17 @@ const GroupDetailPage = () => {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
+  const loadGroupCore = useCallback(async () => {
+    const [groupRes, balRes, settleRes] = await Promise.all([
+      axiosClient.get(`/groups/${groupId}`),
+      axiosClient.get(`/groups/${groupId}/balances`),
+      axiosClient.get(`/groups/${groupId}/settlements`),
+    ]);
+    setGroup(groupRes.data.data.group);
+    setSummary(balRes.data.data);
+    setSettlements(settleRes.data.data.settlements);
+  }, [groupId]);
+
   const fetchExpenses = useCallback(
     async (activeFilters) => {
       const params = new URLSearchParams();
@@ -41,37 +52,44 @@ const GroupDetailPage = () => {
     [groupId]
   );
 
-  const loadGroupWorkspace = useCallback(async () => {
-    try {
-      setError("");
-      const [groupRes, balRes, settleRes] = await Promise.all([
-        axiosClient.get(`/groups/${groupId}`),
-        axiosClient.get(`/groups/${groupId}/balances`),
-        axiosClient.get(`/groups/${groupId}/settlements`),
-      ]);
-      setGroup(groupRes.data.data.group);
-      setSummary(balRes.data.data);
-      setSettlements(settleRes.data.data.settlements);
-      await fetchExpenses(filters);
-    } catch (err) {
-      setError(getApiError(err, "Could not load group workspace"));
-    } finally {
-      setLoading(false);
-    }
-  }, [groupId, fetchExpenses, filters]);
+  useEffect(() => {
+    let cancelled = false;
+    const init = async () => {
+      try {
+        setError("");
+        await loadGroupCore();
+      } catch (err) {
+        if (!cancelled) {
+          setError(getApiError(err, "Could not load group workspace"));
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    };
+    init();
+    return () => {
+      cancelled = true;
+    };
+  }, [loadGroupCore]);
 
   useEffect(() => {
-    loadGroupWorkspace();
-  }, [loadGroupWorkspace]);
+    fetchExpenses(filters).catch((err) =>
+      setError(getApiError(err, "Failed to load expenses"))
+    );
+  }, [fetchExpenses, filters]);
 
-  const handleFilterChange = async (nextFilters) => {
-    setFilters(nextFilters);
+  const refreshWorkspace = async () => {
     try {
       setError("");
-      await fetchExpenses(nextFilters);
+      await Promise.all([loadGroupCore(), fetchExpenses(filters)]);
     } catch (err) {
-      setError(getApiError(err, "Failed to filter expenses"));
+      setError(getApiError(err, "Failed to refresh workspace"));
     }
+  };
+
+  const handleFilterChange = (nextFilters) => {
+    setError("");
+    setFilters(nextFilters);
   };
 
   const handleAddMember = async (e) => {
@@ -101,7 +119,7 @@ const GroupDetailPage = () => {
     try {
       await axiosClient.delete(`/groups/${groupId}/expenses/${expenseId}`);
       setNotice("Expense deleted and balances updated.");
-      await loadGroupWorkspace();
+      await refreshWorkspace();
     } catch (err) {
       setError(getApiError(err, "Failed to delete expense"));
     }
@@ -113,7 +131,7 @@ const GroupDetailPage = () => {
     try {
       await axiosClient.post(`/groups/${groupId}/settlements`, payload);
       setNotice("Settlement recorded.");
-      await loadGroupWorkspace();
+      await refreshWorkspace();
     } catch (err) {
       setError(getApiError(err, "Failed to record settlement"));
     }
@@ -257,7 +275,7 @@ const GroupDetailPage = () => {
           onClose={() => setShowExpenseModal(false)}
           onCreated={() => {
             setNotice("Expense added and balances recalculated.");
-            loadGroupWorkspace();
+            refreshWorkspace();
           }}
         />
       )}
