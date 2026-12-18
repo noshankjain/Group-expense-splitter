@@ -193,15 +193,15 @@ Expected output: **9 passing tests** (8 pure split/settlement unit tests + 1 end
 
 ## Screenshots
 
-> Add your captured UI screenshots inside `docs/screenshots/` using the filenames below so they render automatically on GitHub.
+## Screenshots
 
 | Dashboard & Group Creation | Add Expense Modal (Live Split Validation) |
 | :---: | :---: |
-| ![Dashboard](docs/screenshots/dashboard.png) | ![Add Expense](docs/screenshots/add-expense.png) |
+| ![Dashboard](docs/screenshots/Dashboard.png) | ![Add Expense](docs/screenshots/Add%20Expense.png) |
 
 | Balances & Simplified Settlements | Filterable Expense Ledger |
 | :---: | :---: |
-| ![Balances](docs/screenshots/balances.png) | ![Expenses](docs/screenshots/expenses.png) |
+| ![Balances](docs/screenshots/Balances.png) | ![Expenses](docs/screenshots/Expenses.png) |
 
 ---
 
